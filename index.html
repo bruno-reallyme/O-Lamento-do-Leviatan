@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Bruno Reallyme">
+    <title>O Lamento do Leviatã | Por Bruno Reallyme</title>
+    <style>
+        :root {
+            --blood-color: rgba(180, 0, 0, 0.4);
+            --dark-bg: #050505;
+            --text-color: #dcdcdc;
+            --accent: #800000;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            font-family: 'Georgia', serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        /* Visualizador de Imagens e Glitch */
+        #viewport {
+            width: 80%;
+            max-width: 600px;
+            height: 350px;
+            border: 2px solid #333;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            margin-bottom: 20px;
+            transition: filter 0.5s ease;
+        }
+
+        #scene-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1s ease-in;
+        }
+
+        /* Texto e Narrativa */
+        #story-text {
+            width: 80%;
+            max-width: 600px;
+            min-height: 100px;
+            text-align: justify;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            text-shadow: 0 0 5px #000;
+        }
+
+        /* Botões de Escolha */
+        #choices {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 80%;
+            max-width: 600px;
+        }
+
+        button {
+            background: linear-gradient(to right, #1a1a1a, #000);
+            border: 1px solid #444;
+            color: #aaa;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button:hover {
+            border-color: var(--accent);
+            color: #fff;
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        /* Efeitos de Imersão */
+        #overlay-blood {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            box-shadow: inset 0 0 100px var(--blood-color);
+            opacity: 0;
+            z-index: 5;
+            mix-blend-mode: multiply;
+        }
+
+        #overlay-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* Animações */
+        @keyframes pulse-blood {
+            0% { opacity: 0.2; box-shadow: inset 0 0 50px var(--blood-color); }
+            50% { opacity: 0.6; box-shadow: inset 0 0 150px red; }
+            100% { opacity: 0.2; box-shadow: inset 0 0 50px var(--blood-color); }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shaking { animation: shake 0.5s; animation-iteration-count: infinite; }
+        .pulsing { animation: pulse-blood 3s infinite; }
+
+        /* Tela Inicial */
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            text-align: center;
+        }
+
+        h1 { font-family: 'Courier New', monospace; color: var(--accent); letter-spacing: 5px; }
+        .warning { font-size: 0.8rem; color: #555; margin-top: 20px; max-width: 400px; }
+        .signature { margin-top: 50px; font-style: italic; color: #444; font-size: 0.9rem; }
+
+    </style>
+</head>
+<body>
+
+    <div id="overlay-blood"></div>
+    <div id="overlay-flash"></div>
+
+    <div id="start-screen">
+        <h1>O LAMENTO DO LEVIATÃ</h1>
+        <p>Um Horror Interativo</p>
+        <br>
+        <button onclick="startGame()">Entrar na Névoa</button>
+        <p class="warning">⚠️ CUIDADO: Contém luzes piscantes e sons perturbadores. Use fones de ouvido.</p>
+        <p class="signature">Criado por Bruno Reallyme</p>
+    </div>
+
+    <div id="game-container" style="display: none;">
+        <div id="viewport">
+            <img id="scene-image" src="" alt="Visão do horror">
+        </div>
+        <div id="story-text"></div>
+        <div id="choices"></div>
+    </div>
+
+<script>
+    // --- SISTEMA DE ÁUDIO (Web Audio API) ---
+    // Cria sons matematicamente para não depender de arquivos externos
+    let audioCtx;
+
+    function initAudio() {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        startDrone();
+    }
+
+    function startDrone() {
+        // Som ambiente grave e constante (Barulho do navio/motor/mar)
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 50; // Grave
+        gain.gain.value = 0.05;
+        
+        // Filtro para deixar o som abafado
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 200;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        
+        // LFO para modular o som (fazer ele "respirar")
+        const lfo = audioCtx.createOscillator();
+        lfo.frequency.value = 0.1;
+        const lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = 30;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+    }
+
+    function playSoundEffect(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'scare') {
+            // Grito estridente
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.5);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.5);
+            triggerFlash();
+        } else if (type === 'pulse') {
+            // Batida de coração
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(60, now);
+            gain.gain.setValueAtTime(0.8, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+    }
+
+    // --- EFEITOS VISUAIS ---
+    function triggerFlash() {
+        const flash = document.getElementById('overlay-flash');
+        flash.style.opacity = 1;
+        setTimeout(() => { flash.style.opacity = 0; }, 100);
+        setTimeout(() => { flash.style.opacity = 0.8; }, 150);
+        setTimeout(() => { flash.style.opacity = 0; }, 300);
+    }
+
+    function setBloodLevel(intensity) {
+        // intensity: 'none', 'low', 'high'
+        const overlay = document.getElementById('overlay-blood');
+        overlay.className = ''; // reset
+        if (intensity === 'low') {
+            overlay.style.opacity = 0.3;
+        } else if (intensity === 'high') {
+            overlay.classList.add('pulsing');
+        } else {
+            overlay.style.opacity = 0;
+        }
+    }
+
+    function shakeScreen(enable) {
+        const body = document.body;
+        if (enable) body.classList.add('shaking');
+        else body.classList.remove('shaking');
+    }
+
+    // --- GERADOR DE IMAGENS (Pollinations API) ---
+    function updateImage(promptDescription) {
+        const img = document.getElementById('scene-image');
+        img.style.opacity = 0; // Fade out
+        
+        // Base prompt para garantir o estilo horror/gótico
+        const basePrompt = "horror gothic dark art style, grainy, scary, cinematic lighting, 8k, ";
+        const encodedPrompt = encodeURIComponent(basePrompt + promptDescription);
+        
+        // URL segura que gera imagem on-the-fly
+        const newSrc = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=600&height=350&nologo=true&seed=${Math.random()}`;
+        
+        setTimeout(() => {
+            img.src = newSrc;
+            img.onload = () => {
+                img.style.opacity = 1; // Fade in
+            };
+        }, 500);
+    }
+
+    // --- DADOS DA NARRATIVA (Original Bruno Reallyme) ---
+    const scenes = {
+        start: {
+            text: "Você acorda com o gosto de sal e ferro na boca. O convés do 'Obsidiana' está úmido e frio. A neblina é tão espessa que parece sólida. Não há tripulação. Apenas o som do mar batendo contra o casco podre e um zumbido distante vindo das entranhas do navio.",
+            imgPrompt: "abandoned ghost ship deck in thick fog, wet wood, dark ocean, moody, horror atmosphere",
+            effect: "none",
+            sound: "drone",
+            choices: [
+                { text: "Investigar a cabine do capitão", next: "cabin" },
+                { text: "Descer para a casa de máquinas", next: "engine" }
+            ]
+        },
+        cabin: {
+            text: "A porta da cabine range como um grito contido. Dentro, mapas rasgados e uma bússola que gira freneticamente. No canto, um espelho antigo coberto por um pano sujo parece pulsar levemente.",
+            imgPrompt: "old ship captain cabin, torn maps, spooky mirror covered in cloth, gothic candle light",
+            effect: "low",
+            sound: "pulse",
+            choices: [
+                { text: "Remover o pano do espelho", next: "mirror" },
+                { text: "Ler o diário sobre a mesa", next: "diary" }
+            ]
+        },
+        engine: {
+            text: "O calor aqui embaixo é sufocante. O cheiro de óleo queimado se mistura com algo doce... como carne apodrecendo. As caldeiras estão apagadas, mas as sombras nas paredes se movem independentemente da luz oscilante.",
+            imgPrompt: "scary ship engine room, rusty pipes, shadows, steam, industrial horror",
+            effect: "low",
+            sound: "drone",
+            choices: [
+                { text: "Seguir a sombra que correu", next: "shadow_death" },
+                { text: "Tentar ligar o gerador de emergência", next: "generator" }
+            ]
+        },
+        mirror: {
+            text: "Você puxa o pano. O reflexo não é o seu. É uma versão de você com olhos vazios e pele cinzenta, sorrindo. O espelho se estilhaça de dentro para fora, e uma fumaça negra envolve sua garganta.",
+            imgPrompt: "shattered mirror reflection scary demon face, black smoke, horror close up",
+            effect: "high",
+            sound: "scare",
+            choices: [
+                { text: "Tentar gritar", next: "death_suffocate" },
+                { text: "Fechar os olhos e rezar", next: "survival_chance" }
+            ]
+        },
+        diary: {
+            text: "'12 de Outubro. Eles não vieram do mar. Eles vieram de dentro da carga. Ouro... era ouro amaldiçoado.' Você ouve passos pesados atrás de você. O chão vibra.",
+            imgPrompt: "old diary open on table handwriting, creepy shadow behind, lantern light",
+            effect: "none",
+            sound: "pulse",
+            choices: [
+                { text: "Correr para o convés", next: "deck_chase" },
+                { text: "Se esconder no armário", next: "closet" }
+            ]
+        },
+        shadow_death: {
+            text: "Você persegue a sombra até um beco sem saída entre canos fervendo. Ela se vira. Não tem rosto, apenas uma boca vertical cheia de agulhas. A última coisa que você vê é o vermelho intenso.",
+            imgPrompt: "faceless monster with needle teeth, industrial pipes, gore, scary",
+            effect: "high",
+            sound: "scare",
+            choices: [
+                { text: "FIM - Tentar Novamente", next: "start" }
+            ]
+        },
+        generator: {
+            text: "As luzes piscam violentamente. A energia retorna, mas ilumina o que estava escondido nos cantos. Centenas de olhos observam você das vigas.",
+            imgPrompt: "hundreds of glowing eyes in the dark, scary industrial room, flickering lights",
+            effect: "high",
+            sound: "scare",
+            choices: [
+                { text: "Quebrar as luzes", next: "darkness_end" },
+                { text: "Correr", next: "deck_chase" }
+            ]
+        },
+        death_suffocate: {
+            text: "O grito não sai. A fumaça preenche seus pulmões. Você se torna parte da tripulação eterna do Obsidiana.",
+            imgPrompt: "ghost drowning in black smoke, horror art, dark surrealism",
+            effect: "high",
+            sound: "drone",
+            choices: [
+                { text: "FIM - Tentar Novamente", next: "start" }
+            ]
+        },
+        survival_chance: {
+            text: "A escuridão recua diante da sua fé ou sorte. O espelho está intacto novamente. Você encontra uma chave prateada nos cacos no chão.",
+            imgPrompt: "silver key on floor, calm eerie room, moonlight",
+            effect: "none",
+            sound: "drone",
+            choices: [
+                { text: "Pegar a chave e sair", next: "start" } // Loop simplificado para demo
+            ]
+        },
+        deck_chase: {
+            text: "Você corre para o ar livre. O mar está agitado, ondas negras como piche. Há um bote salva-vidas, mas está pendurado por uma corda puída.",
+            imgPrompt: "stormy sea, lifeboat hanging, danger, dramatic lighting",
+            effect: "low",
+            sound: "pulse",
+            choices: [
+                { text: "Cortar a corda e pular", next: "escape" },
+                { text: "Olhar para trás uma última vez", next: "look_back" }
+            ]
+        },
+        escape: {
+            text: "O bote atinge a água com violência. Você rema para longe enquanto o Obsidiana brilha em uma luz escarlate e desaparece na névoa. Você sobreviveu... mas algo veio no bote com você?",
+            imgPrompt: "survivor in lifeboat looking at ghost ship in distance, fog, mysterious ending",
+            effect: "none",
+            sound: "drone",
+            choices: [
+                { text: "VITÓRIA? - Reiniciar", next: "start" }
+            ]
+        },
+        look_back: {
+            text: "Você olha. O capitão está lá, segurando sua própria cabeça decepada. Ele aponta para você. Seu coração para instantaneamente.",
+            imgPrompt: "headless captain ghost pointing finger, horror ship deck, storm",
+            effect: "high",
+            sound: "scare",
+            choices: [
+                { text: "FIM - Tentar Novamente", next: "start" }
+            ]
+        },
+        closet: {
+             text: "Pelas frestas da madeira, você vê pés descalços e úmidos passando. Eles param na frente da porta. A respiração da criatura é ouvida no seu ouvido, DENTRO do armário.",
+             imgPrompt: "monster eye looking through wood crack, scary closet, dark",
+             effect: "high",
+             sound: "pulse",
+             choices: [
+                { text: "FIM - Tentar Novamente", next: "start" }
+             ]
+        },
+        darkness_end: {
+             text: "Na escuridão total, eles não podem te ver... mas podem te cheirar. O fim é rápido e misericordioso.",
+             imgPrompt: "pitch black darkness with subtle monster silhouette, minimal horror",
+             effect: "low",
+             sound: "drone",
+             choices: [
+                { text: "FIM - Tentar Novamente", next: "start" }
+             ]
+        }
+    };
+
+    // --- LÓGICA DO JOGO ---
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-container').style.display = 'flex';
+        initAudio();
+        loadScene('start');
+    }
+
+    function loadScene(sceneId) {
+        const scene = scenes[sceneId];
+        
+        // Atualiza texto
+        const textElem = document.getElementById('story-text');
+        textElem.innerHTML = scene.text;
+        textElem.style.opacity = 0;
+        setTimeout(() => { textElem.style.opacity = 1; }, 100);
+
+        // Atualiza imagem
+        updateImage(scene.imgPrompt);
+
+        // Atualiza botões
+        const choicesDiv = document.getElementById('choices');
+        choicesDiv.innerHTML = '';
+        scene.choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.innerText = choice.text;
+            btn.onclick = () => loadScene(choice.next);
+            choicesDiv.appendChild(btn);
+        });
+
+        // Efeitos Ambientais
+        setBloodLevel(scene.effect);
+        
+        if (scene.effect === 'high') {
+            shakeScreen(true);
+        } else {
+            shakeScreen(false);
+        }
+
+        // Efeitos Sonoros Trigger
+        if (scene.sound === 'scare') playSoundEffect('scare');
+        if (scene.sound === 'pulse') playSoundEffect('pulse');
+    }
+
+</script>
+</body>
+</html>
